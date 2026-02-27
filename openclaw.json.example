@@ -1,0 +1,125 @@
+// openclaw.json - Custom Model + Gateway configuration template
+// Paste this into Web UI → Config → Raw JSON mode, then save.
+// All ${VAR} values are read from container environment variables (set in .env).
+{
+  // ============================================================
+  // Gateway: bind, port, auth, HTTP endpoints
+  // ============================================================
+  gateway: {
+    port: 18789,
+    // bind options: loopback | lan | tailnet | custom
+    // lan = 0.0.0.0 (accessible from outside container, required for Docker)
+    bind: "lan",
+
+    auth: {
+      // token auth (recommended). Value comes from OPENCLAW_GATEWAY_TOKEN env.
+      mode: "token",
+      token: "${OPENCLAW_GATEWAY_TOKEN}",
+    },
+
+    // Optional: expose OpenAI-compatible HTTP endpoints so other apps can
+    // point to this gateway as an OpenAI proxy.
+    http: {
+      endpoints: {
+        // POST /v1/chat/completions  (OpenAI Chat Completions compatible)
+        chatCompletions: { enabled: true },
+        // POST /v1/responses        (OpenAI Responses API compatible)
+        responses: { enabled: false },
+      },
+    },
+  },
+
+  // ============================================================
+  // Models: custom providers + model catalog
+  // ============================================================
+  models: {
+    // "merge" = keep built-in providers and add yours on top
+    // "replace" = only your providers (remove all built-ins)
+    mode: "merge",
+
+    providers: {
+      // ── Custom OpenAI-compatible proxy (LiteLLM / One-API / Ollama / vLLM) ──
+      "my-proxy": {
+        baseUrl: "${CUSTOM_MODEL_BASE_URL}", // e.g. http://your-litellm:4000/v1
+        apiKey: "${CUSTOM_MODEL_API_KEY}",
+        api: "openai-completions", // openai-completions | openai-responses | anthropic-messages | google-generative-ai
+        models: [
+          {
+            id: "gpt-4o",                  // model id as your proxy expects
+            name: "GPT-4o (via proxy)",    // display name in UI
+            reasoning: false,
+            input: ["text", "image"],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            contextWindow: 128000,
+            maxTokens: 16384,
+          },
+          {
+            id: "llama-3.3-70b",
+            name: "Llama 3.3 70B (via proxy)",
+            reasoning: false,
+            input: ["text"],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            contextWindow: 128000,
+            maxTokens: 32000,
+          },
+        ],
+      },
+
+      // ── Second custom provider (e.g. self-hosted Ollama) ──
+      // "my-ollama": {
+      //   baseUrl: "${CUSTOM_MODEL2_BASE_URL}", // e.g. http://ollama-host:11434/v1
+      //   apiKey: "${CUSTOM_MODEL2_API_KEY}",   // Ollama doesn't need a key, use any string
+      //   api: "openai-completions",
+      //   models: [
+      //     {
+      //       id: "qwen2.5-coder:32b",
+      //       name: "Qwen2.5 Coder 32B (Ollama)",
+      //       reasoning: false,
+      //       input: ["text"],
+      //       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      //       contextWindow: 32000,
+      //       maxTokens: 8192,
+      //     },
+      //   ],
+      // },
+    },
+  },
+
+  // ============================================================
+  // Agents: set default model to your custom provider
+  // ============================================================
+  agents: {
+    defaults: {
+      workspace: "~/.openclaw/workspace",
+
+      model: {
+        // Format: "providerName/modelId"  (must match a key in models.providers + model.id above)
+        primary: "my-proxy/gpt-4o",
+        // Fallback chain if primary fails
+        fallbacks: ["my-proxy/llama-3.3-70b"],
+      },
+
+      // Optional: expose custom models in the /model slash command
+      models: {
+        "my-proxy/gpt-4o": { alias: "GPT-4o Proxy" },
+        "my-proxy/llama-3.3-70b": { alias: "Llama 70B" },
+        // Keep built-in models in the list too (optional):
+        // "anthropic/claude-opus-4-6": {},
+      },
+    },
+  },
+
+  // ============================================================
+  // Channels (configure via Web UI Channels tab or CLI)
+  // ============================================================
+  // channels: {
+  //   telegram: {
+  //     botToken: "${TELEGRAM_BOT_TOKEN}",
+  //     allowFrom: ["@your_username"],
+  //   },
+  //   discord: {
+  //     token: "${DISCORD_BOT_TOKEN}",
+  //     allowFrom: ["your_user_id"],
+  //   },
+  // },
+}

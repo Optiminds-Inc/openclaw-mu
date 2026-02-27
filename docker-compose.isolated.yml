@@ -1,0 +1,60 @@
+# Fully isolated override: replaces host bind mounts with named volumes.
+# Nothing is written to the host machine.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.isolated.yml run --rm openclaw-cli onboard --no-install-daemon
+#   docker compose -f docker-compose.yml -f docker-compose.isolated.yml up -d openclaw-gateway
+#
+# Data lives in Docker named volumes (managed by Docker, not your filesystem):
+#   openclaw_config    -> /home/node/.openclaw
+#   openclaw_workspace -> /home/node/.openclaw/workspace
+#
+# To inspect config inside the volume:
+#   docker compose -f docker-compose.yml -f docker-compose.isolated.yml run --rm openclaw-cli cat /home/node/.openclaw/openclaw.json
+#
+# To wipe everything and start fresh:
+#   docker volume rm openclaw_config openclaw_workspace
+
+services:
+  openclaw-gateway:
+    environment:
+      # Built-in providers
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # Custom model proxy (referenced as ${CUSTOM_MODEL_API_KEY} in openclaw.json)
+      CUSTOM_MODEL_API_KEY: ${CUSTOM_MODEL_API_KEY:-}
+      CUSTOM_MODEL_BASE_URL: ${CUSTOM_MODEL_BASE_URL:-}
+      CUSTOM_MODEL2_API_KEY: ${CUSTOM_MODEL2_API_KEY:-}
+      CUSTOM_MODEL2_BASE_URL: ${CUSTOM_MODEL2_BASE_URL:-}
+      # Channels
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
+    volumes:
+      - openclaw_config:/home/node/.openclaw
+      - openclaw_workspace:/home/node/.openclaw/workspace
+
+  openclaw-cli:
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      CUSTOM_MODEL_API_KEY: ${CUSTOM_MODEL_API_KEY:-}
+      CUSTOM_MODEL_BASE_URL: ${CUSTOM_MODEL_BASE_URL:-}
+      CUSTOM_MODEL2_API_KEY: ${CUSTOM_MODEL2_API_KEY:-}
+      CUSTOM_MODEL2_BASE_URL: ${CUSTOM_MODEL2_BASE_URL:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
+    volumes:
+      - openclaw_config:/home/node/.openclaw
+      - openclaw_workspace:/home/node/.openclaw/workspace
+
+volumes:
+  openclaw_config:
+  openclaw_workspace:
